@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowflake Cortex Sense — Interactive Offline Demo &amp; Walkthrough</title>
+<style>
+  :root {
+    --bg: #080d14;
+    --bg2: #0d1520;
+    --panel: #111b29;
+    --panel2: #152233;
+    --line: #213247;
+    --ink: #e8f0f8;
+    --muted: #8ea3ba;
+    --sf: #29b5e8;
+    --sf2: #7fd6f5;
+    --ok: #2bd98f;
+    --ok-bg: rgba(43, 217, 143, 0.11);
+    --bad: #ff5d6c;
+    --bad-bg: rgba(255, 93, 108, 0.11);
+    --warn: #ffc84a;
+    --warn-bg: rgba(255, 200, 74, 0.11);
+    --vio: #a98bff;
+    --vio-bg: rgba(169, 139, 255, 0.12);
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(1200px 600px at 85% -10%, rgba(41,181,232,0.14), transparent 60%),
+                radial-gradient(900px 500px at -10% 25%, rgba(169,139,255,0.08), transparent 60%),
+                var(--bg);
+    color: var(--ink);
+    font: 14.5px/1.6 var(--sans);
+    min-height: 100vh;
+  }
+  code, pre, .mono { font-family: var(--mono); }
+  code {
+    background: rgba(127, 214, 245, 0.1);
+    border: 1px solid rgba(127, 214, 245, 0.2);
+    color: var(--sf2);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 0.88em;
+  }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(8, 13, 20, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 24px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--sf), #11689e);
+    display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff;
+    box-shadow: 0 4px 16px rgba(41, 181, 232, 0.3);
+  }
+  .brand-title { font-weight: 700; font-size: 15.5px; line-height: 1.2; }
+  .brand-sub { font-size: 11.5px; color: var(--muted); }
+  .badge-pill {
+    font: 600 11px var(--mono);
+    padding: 3px 9px; border-radius: 999px;
+    border: 1px solid rgba(41,181,232,0.35);
+    background: rgba(41,181,232,0.12);
+    color: var(--sf2);
+  }
+  .badge-pill.ok {
+    border-color: rgba(43,217,143,0.35);
+    background: var(--ok-bg); color: var(--ok);
+  }
+  .nav-tabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+  .nav-tab {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    padding: 7px 13px; border-radius: 9px; font-size: 13px; font-weight: 600;
+    transition: all 0.15s;
+  }
+  .nav-tab:hover { color: var(--ink); border-color: #36506e; background: rgba(255,255,255,0.03); }
+  .nav-tab.active {
+    background: rgba(41, 181, 232, 0.16);
+    border-color: var(--sf);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(41,181,232,0.2);
+  }
+
+  .container { max-width: 1340px; margin: 0 auto; padding: 24px 24px 60px; }
+  .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Cards & Grids */
+  .hero {
+    background: linear-gradient(135deg, rgba(41,181,232,0.11), rgba(169,139,255,0.07));
+    border: 1px solid var(--line); border-radius: 16px;
+    padding: 24px 28px; margin-bottom: 22px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+  .hero p { margin: 0; color: #c4d4e5; max-width: 880px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 980px) { .grid2, .grid3, .grid4 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 16.5px; }
+  .card-muted { color: var(--muted); font-size: 13.5px; }
+
+  .stat-card {
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+  }
+  .stat-num { font: 800 24px var(--mono); color: var(--sf2); }
+  .stat-lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+  /* Architecture Stack */
+  .layer-btn {
+    width: 100%; text-align: left;
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px; color: var(--ink); margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    transition: all 0.15s;
+  }
+  .layer-btn:hover { border-color: var(--sf); }
+  .layer-btn.active { border-color: var(--sf); background: rgba(41,181,232,0.12); }
+  .layer-tag { font: 600 11px var(--mono); padding: 3px 8px; border-radius: 6px; }
+
+  /* Comparison Lab */
+  .scenario-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+  .sc-btn {
+    background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+    padding: 10px 14px; border-radius: 11px; text-align: left; flex: 1; min-width: 210px;
+    transition: all 0.15s;
+  }
+  .sc-btn:hover { border-color: #3a5678; color: var(--ink); }
+  .sc-btn.active {
+    border-color: var(--sf); background: rgba(41,181,232,0.12); color: #fff;
+  }
+  .sc-btn .sc-k { font: 700 11px var(--mono); color: var(--sf2); display: block; margin-bottom: 3px; }
+  .sc-btn .sc-t { font-weight: 600; font-size: 13.5px; display: block; }
+
+  .prompt-box {
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 20px; margin-bottom: 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .prompt-q { font-size: 17px; font-weight: 600; color: #fff; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--sf), #1989ba);
+    border: none; color: #04131e; font-weight: 700; font-size: 13.5px;
+    padding: 10px 18px; border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(41,181,232,0.28);
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-secondary {
+    background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+    font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 9px;
+  }
+  .btn-secondary:hover { border-color: var(--sf); }
+
+  .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 980px) { .compare-grid { grid-template-columns: 1fr; } }
+
+  .pane {
+    background: var(--panel); border-radius: 14px; border: 1px solid var(--line); overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .pane.without { border-top: 4px solid var(--bad); }
+  .pane.with { border-top: 4px solid var(--ok); }
+  .pane-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .pane-head h3 { margin: 0; font-size: 16px; }
+  .pane-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+
+  .result-banner {
+    padding: 14px 16px; border-radius: 11px;
+  }
+  .result-banner.bad { background: var(--bad-bg); border: 1px solid rgba(255,93,108,0.35); }
+  .result-banner.good { background: var(--ok-bg); border: 1px solid rgba(43,217,143,0.35); }
+  .result-banner.warn { background: var(--warn-bg); border: 1px solid rgba(255,200,74,0.35); }
+  .big-val { font: 800 26px var(--mono); margin: 4px 0; }
+
+  pre.sql-box {
+    margin: 0; padding: 12px 14px; border-radius: 10px;
+    background: #070b11; border: 1px solid var(--line);
+    color: #cfe4f7; font-size: 12.2px; line-height: 1.5; overflow-x: auto;
+    white-space: pre-wrap;
+  }
+
+  .signal-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(41,181,232,0.12); border: 1px solid rgba(41,181,232,0.3);
+    color: var(--sf2); padding: 4px 10px; border-radius: 8px;
+    font: 600 11.5px var(--mono); margin: 2px 4px 2px 0;
+  }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    background: #0d1622; color: var(--muted); text-align: left;
+    padding: 9px 11px; border-bottom: 1px solid var(--line);
+    font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  td { padding: 8px 11px; border-bottom: 1px solid rgba(33,50,71,0.55); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr.trap-row { background: rgba(255, 93, 108, 0.08); }
+  tr.nz-row { background: rgba(255, 200, 74, 0.08); }
+
+  /* Stepper */
+  .step-item {
+    display: flex; gap: 14px; padding: 14px 16px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--panel2); margin-bottom: 10px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .step-item:hover { border-color: #3a5678; }
+  .step-item.active { border-color: var(--sf); background: rgba(41,181,232,0.1); }
+  .step-num {
+    width: 30px; height: 30px; border-radius: 8px; flex: none;
+    background: #1a2a3e; color: var(--sf2); font: 800 13px var(--mono);
+    display: grid; place-items: center;
+  }
+  .step-item.active .step-num { background: var(--sf); color: #04131e; }
+
+  .copy-btn {
+    float: right; background: #1a293b; border: 1px solid var(--line);
+    color: var(--sf2); font-size: 11.5px; padding: 3px 9px; border-radius: 6px;
+  }
+  .copy-btn:hover { border-color: var(--sf); }
+
+  .pill-sub { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .sub-btn {
+    background: var(--panel2); border: 1px solid var(--line); color: var(--muted);
+    padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+  }
+  .sub-btn.active { border-color: var(--sf); color: #fff; background: rgba(41,181,232,0.14); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">*</div>
+    <div>
+      <div class="brand-title">Snowflake Cortex Sense — Offline Demo &amp; Lab</div>
+      <div class="brand-sub">ApexCommerce Enterprise Dataset · Verified SQLite Execution · Zero Snowflake Account Needed</div>
+    </div>
+  </div>
+  <span class="badge-pill ok">Preview Feature (Dec 2026)</span>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="overview">1. How It Works</button>
+    <button class="nav-tab" data-tab="dataset">2. Dummy Data &amp; Signals</button>
+    <button class="nav-tab" data-tab="lab">3. With vs. Without Lab</button>
+    <button class="nav-tab" data-tab="walkthrough">4. Step-by-Step Setup</button>
+    <button class="nav-tab" data-tab="sql">5. Shareable SQL &amp; CLI</button>
+  </nav>
+</header>
+
+<main class="container">
+
+  <!-- TAB 1: OVERVIEW -->
+  <section id="tab-overview" class="tab-panel active">
+    <div class="hero">
+      <div class="badge-pill" style="margin-bottom:10px;">PRESENTATION MODE · EXPLAIN TO YOUR TEAM</div>
+      <h1>Why AI Agents Fail on Raw Schemas — and How <b>Cortex Sense</b> Fixes It</h1>
+      <p>
+        LLMs can read table schemas and write syntactically valid SQL, yet still return <strong>confidently wrong numbers</strong> because they lack organizational "tribal knowledge" (fiscal calendars, test-account exclusions, deprecated columns, unmodeled CRM tables). <strong>Cortex Sense</strong> automatically learns that context from your existing Snowflake ecosystem and grounds agents at runtime.
+      </p>
+    </div>
+
+    <div class="grid4" style="margin-bottom:20px;">
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--bad);">+101.9%</div>
+        <div class="stat-lbl">Revenue Error Without Sense</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--ok);">$853,000</div>
+        <div class="stat-lbl">Verified FY26 Net Revenue</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">5 Sources</div>
+        <div class="stat-lbl">Query Logs, dbt, BI, YAML, Docs</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--vio);">0 Rows</div>
+        <div class="stat-lbl">Raw Data Stored in Sense</div>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:20px;">
+      <div class="card">
+        <h3>Interactive 3-Layer Context Stack (Click a Layer)</h3>
+        <p class="card-muted" style="margin-bottom:14px;">See how Cortex Sense fits alongside Business Ontology and Semantic Views:</p>
+
+        <button class="layer-btn active" onclick="selectLayer(0, this)">
+          <div>
+            <strong>Layer 1: Cortex Sense (Inferred Runtime Context)</strong>
+            <div class="card-muted">Automatically mines query history, dbt, BI dashboards &amp; docs</div>
+          </div>
+          <span class="layer-tag" style="background:rgba(41,181,232,0.16); color:var(--sf2);">AUTO-LEARNED</span>
+        </button>
+
+        <button class="layer-btn" onclick="selectLayer(1, this)">
+          <div>
+            <strong>Layer 2: Business Ontology (Horizon Catalog)</strong>
+            <div class="card-muted">Human-stewarded, approved terms, metrics &amp; relationships</div>
+          </div>
+          <span class="layer-tag" style="background:var(--vio-bg); color:var(--vio);">GOVERNED</span>
+        </button>
+
+        <button class="layer-btn" onclick="selectLayer(2, this)">
+          <div>
+            <strong>Layer 3: Semantic Views &amp; Cortex Analyst / Agents</strong>
+            <div class="card-muted">Executes permission-enforced SQL against underlying tables</div>
+          </div>
+          <span class="layer-tag" style="background:var(--ok-bg); color:var(--ok);">EXECUTION</span>
+        </button>
+      </div>
+
+      <div class="card" id="layer-detail">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Quick Comparison: Cortex Analyst vs. Cortex Search vs. Cortex Sense</h3>
+      <div class="tbl-wrap" style="margin-top:12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>Cortex Analyst</th>
+              <th>Cortex Search</th>
+              <th>Cortex Sense</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Primary Job</strong></td>
+              <td>Natural Language → SQL on structured tables</td>
+              <td>Hybrid Vector + Keyword RAG on unstructured text</td>
+              <td><strong>Runtime Business Context Layer</strong> for agents</td>
+            </tr>
+            <tr>
+              <td><strong>Data It Reads</strong></td>
+              <td>Curated Semantic Views / YAML models</td>
+              <td>PDFs, tickets, logs, knowledge base text</td>
+              <td>Query history, metadata, dbt models, BI dashboards, semantic views, docs</td>
+            </tr>
+            <tr>
+              <td><strong>Solves This Gap</strong></td>
+              <td>Writing accurate SQL for modeled KPIs</td>
+              <td>Finding answers inside documents</td>
+              <td><strong>Unmodeled "long-tail" tables, tribal rules &amp; stale definitions</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Manual Effort</strong></td>
+              <td>Requires curated semantic model authoring</td>
+              <td>Requires chunking/indexing source docs</td>
+              <td><strong>Automated discovery + optional Business Ontology review</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h3>What All Cortex Sense Can Do (Core Capabilities)</h3>
+      <p class="card-muted" style="margin-bottom:14px;">Everything Cortex Sense automates behind the scenes so AI agents stop guessing and start answering with business accuracy:</p>
+      <div class="grid3">
+        <div class="stat-card">
+          <div style="font-weight:700; color:var(--sf2); margin-bottom:6px;">1. Multi-Signal Context Mining</div>
+          <div class="card-muted">Automatically learns business logic from Snowflake <code>QUERY_HISTORY</code>, object metadata, dbt models, BI dashboards, Semantic Views, and business docs.</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-weight:700; color:var(--sf2); margin-bottom:6px;">2. Unmodeled "Long-Tail" Discovery</div>
+          <div class="card-muted">Bridges the ~80% of tables not covered by formal Semantic Views (like <code>CRM_ACCOUNT_HEALTH</code> or <code>FISCAL_CALENDAR</code>) and discovers safe join paths.</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-weight:700; color:var(--sf2); margin-bottom:6px;">3. Tribal Rules &amp; Deprecated Column Guards</div>
+          <div class="card-muted">Detects internal QA accounts, sandbox channels, fiscal year offsets (Feb 1 start), and retired columns (<code>LEGACY_IS_VIP</code>) so agents avoid silent traps.</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-weight:700; color:var(--sf2); margin-bottom:6px;">4. Dynamic Runtime Grounding</div>
+          <div class="card-muted">Compiles and injects only the relevant context at prompt time into Cortex Agents, Cortex Analyst, and Snowflake CoCo — reducing retries and token waste.</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-weight:700; color:var(--sf2); margin-bottom:6px;">5. Feedback Loop &amp; Evals</div>
+          <div class="card-muted">Teams test benchmark questions (evals) and record corrections via <code>/context-builder</code> or <code>/sense</code> so new rules (e.g. adding <code>NZ</code> to APAC) roll out instantly.</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-weight:700; color:var(--sf2); margin-bottom:6px;">6. Business Ontology &amp; Zero-Row RBAC</div>
+          <div class="card-muted">Publishes Drafts to Horizon <strong>Business Ontology</strong> for human steward approval. Stores zero raw table rows and strictly enforces Snowflake <code>SELECT</code> grants.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h3>Key Benefits &amp; Who All Get Benefited</h3>
+      <p class="card-muted" style="margin-bottom:14px;">Why teams adopt Cortex Sense and how each role across the organization gains value:</p>
+      <div class="grid2" style="margin-bottom:16px;">
+        <div class="stat-card" style="border-left:3px solid var(--ok);">
+          <strong style="color:var(--ok);">Top Business &amp; Technical Benefits</strong>
+          <ul class="card-muted" style="padding-left:18px; margin:8px 0 0;">
+            <li><strong>Eliminates "Confidently Wrong" AI Answers:</strong> Fixes +101.9% metric errors caused by missing filters or wrong calendars.</li>
+            <li><strong>Weeks Saved vs. Manual YAML Modeling:</strong> No need to hand-write exhaustive semantic definitions for every table before launching AI agents.</li>
+            <li><strong>Living, Continuously Updated Context:</strong> Evolves alongside new dbt models, queries, and policy updates instead of going stale.</li>
+            <li><strong>Enterprise Security &amp; Governance:</strong> Zero row data stored; respects RBAC and pairs with Data Steward approval workflows.</li>
+          </ul>
+        </div>
+        <div class="stat-card" style="border-left:3px solid var(--sf2);">
+          <strong style="color:var(--sf2);">How to Present This Demo in 4 Clicks</strong>
+          <ol class="card-muted" style="padding-left:18px; margin:8px 0 0;">
+            <li><strong>Tab 1 (Here):</strong> Explain the 3-layer stack, capabilities, and who benefits.</li>
+            <li><strong>Tab 2 (Dummy Data &amp; Signals):</strong> Show the red trap rows in <code>ORDERS</code>/<code>CUSTOMERS</code> &amp; the 5 signal files.</li>
+            <li><strong>Tab 3 (With vs. Without Lab):</strong> Run Scenarios 1–4 side-by-side &amp; toggle <em>Show Mined Context Trace</em>.</li>
+            <li><strong>Tabs 4 &amp; 5 (Setup &amp; SQL):</strong> Share the exact 6-step Snowflake &amp; RBAC guide with engineers.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Role / Persona</th>
+              <th>Pain Point Without Cortex Sense</th>
+              <th>Benefit With Cortex Sense</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Business Executives &amp; Leaders</strong></td>
+              <td>AI chatbots return inflated revenue or wrong regional counts, eroding trust.</td>
+              <td>Consistent, Finance-reconciled answers in plain English across every department.</td>
+            </tr>
+            <tr>
+              <td><strong>Business &amp; Financial Analysts</strong></td>
+              <td>Constantly pinged to verify or rewrite SQL because self-service tools miss filters.</td>
+              <td>Their proven SQL patterns in Query History &amp; BI automatically train the AI agent.</td>
+            </tr>
+            <tr>
+              <td><strong>Data &amp; Analytics Engineers</strong></td>
+              <td>Months of bottleneck hand-writing and maintaining Semantic View YAML for 100s of tables.</td>
+              <td>Auto-discovers context from existing dbt models &amp; metadata; focus only on core KPIs.</td>
+            </tr>
+            <tr>
+              <td><strong>Data Stewards &amp; Governance</strong></td>
+              <td>AI metrics drift from corporate policy with no approval workflow.</td>
+              <td>Reviews auto-generated Drafts in Horizon <strong>Business Ontology</strong> and approves canonical rules.</td>
+            </tr>
+            <tr>
+              <td><strong>Snowflake Admins &amp; Security</strong></td>
+              <td>Shadow RAG pipelines copy sensitive rows into external vector stores.</td>
+              <td>Zero row data copied; native <code>USAGE</code> + underlying table <code>SELECT</code> RBAC enforced.</td>
+            </tr>
+            <tr>
+              <td><strong>AI &amp; CoCo App Developers</strong></td>
+              <td>Agents hallucinate joins, burn tokens retrying bad SQL, and fail on unmodeled tables.</td>
+              <td>Higher text-to-SQL accuracy out of the box across Cortex Agents and Snowflake CoCo.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DUMMY DATA & 5 SIGNAL SOURCES -->
+  <section id="tab-dataset" class="tab-panel">
+    <div class="hero" style="padding:18px 24px;">
+      <h1 style="font-size:22px;">Original Dummy Dataset: <code>PROD_DW</code> (ApexCommerce)</h1>
+      <p>Every number in this demo comes directly from these 4 tables (<code>CUSTOMERS</code>, <code>ORDERS</code>, <code>CRM_ACCOUNT_HEALTH</code>, <code>FISCAL_CALENDAR</code>) plus the 5 metadata signal sources Cortex Sense reads.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Inspect Database Tables</h3>
+        <div class="pill-sub" style="margin-top:10px;">
+          <button class="sub-btn active" onclick="showTable('orders', this)">ORDERS (32 rows)</button>
+          <button class="sub-btn" onclick="showTable('customers', this)">CUSTOMERS (19 rows)</button>
+          <button class="sub-btn" onclick="showTable('crm', this)">CRM_ACCOUNT_HEALTH (16 rows · Unmodeled!)</button>
+          <button class="sub-btn" onclick="showTable('fiscal', this)">FISCAL_CALENDAR (12 rows)</button>
+        </div>
+        <div id="table-note" class="card-muted" style="margin-bottom:10px;"></div>
+        <div class="tbl-wrap" style="max-height:420px; overflow-y:auto;" id="table-viewer"></div>
+      </div>
+
+      <div class="card">
+        <h3>Inspect the 5 Signals Mined by Cortex Sense</h3>
+        <div class="pill-sub" style="margin-top:10px;">
+          <button class="sub-btn active" onclick="showSignal('qh', this)">1. Query History</button>
+          <button class="sub-btn" onclick="showSignal('dbt', this)">2. dbt Model</button>
+          <button class="sub-btn" onclick="showSignal('bi', this)">3. BI Dashboard</button>
+          <button class="sub-btn" onclick="showSignal('sv', this)">4. Partial Semantic View</button>
+          <button class="sub-btn" onclick="showSignal('doc', this)">5. Business Glossary</button>
+        </div>
+        <div id="signal-summary" class="result-banner good" style="margin-bottom:10px; padding:10px 12px; font-size:13px;"></div>
+        <pre class="sql-box" style="max-height:370px; overflow-y:auto;" id="signal-viewer"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: WITH VS WITHOUT LAB -->
+  <section id="tab-lab" class="tab-panel">
+    <div class="scenario-bar" id="scenario-bar"></div>
+
+    <div class="prompt-box">
+      <div>
+        <div style="font:600 11px var(--mono); color:var(--sf2); text-transform:uppercase; letter-spacing:0.1em;">Business User Asks Cortex Agent / CoCo</div>
+        <div class="prompt-q" id="lab-question"></div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button class="btn-secondary" id="toggle-context-btn" onclick="toggleContextTrace()">Show Mined Context Trace</button>
+        <button class="btn-primary" onclick="animateComparison()">▶ Run Side-by-Side Test</button>
+      </div>
+    </div>
+
+    <div id="feedback-banner" class="card" style="display:none; margin-bottom:18px; border-color:rgba(255,200,74,0.45); background:rgba(255,200,74,0.06);">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+        <div>
+          <strong style="color:var(--warn);">Interactive Human-in-the-Loop Governance (Scenario 4)</strong>
+          <div class="card-muted" id="feedback-desc"></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-secondary" id="btn-fb-before" onclick="setFeedbackState(false)">1. Initial Auto-Scan (Before Feedback)</button>
+          <button class="btn-primary" id="btn-fb-after" onclick="setFeedbackState(true)">2. Submit /context-builder &amp; Approve Ontology</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="context-trace-box" class="card" style="display:none; margin-bottom:18px; border-color:rgba(41,181,232,0.45);">
+      <strong style="color:var(--sf2);">Runtime Context Compiled by Cortex Sense (Injected into Agent Prompt)</strong>
+      <pre class="sql-box" id="context-trace-pre" style="margin-top:8px;"></pre>
+    </div>
+
+    <div class="compare-grid">
+      <!-- WITHOUT CORTEX SENSE -->
+      <div class="pane without">
+        <div class="pane-head">
+          <h3>WITHOUT Cortex Sense</h3>
+          <span class="badge-pill" style="border-color:rgba(255,93,108,0.4); background:var(--bad-bg); color:var(--bad);">Schema + Partial YAML Only</span>
+        </div>
+        <div class="pane-body" id="pane-without"></div>
+      </div>
+
+      <!-- WITH CORTEX SENSE -->
+      <div class="pane with">
+        <div class="pane-head">
+          <h3>WITH Cortex Sense</h3>
+          <span class="badge-pill ok">Grounded by Mined Signals</span>
+        </div>
+        <div class="pane-body" id="pane-with"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: STEP-BY-STEP SETUP WALKTHROUGH -->
+  <section id="tab-walkthrough" class="tab-panel">
+    <div class="hero" style="padding:18px 24px;">
+      <h1 style="font-size:22px;">Step-by-Step Snowflake Implementation Walkthrough</h1>
+      <p>Click through each of the 6 steps to explain to your team exactly how Cortex Sense is enabled, built, governed via Business Ontology, and consumed by AI Agents in a real Snowflake account.</p>
+    </div>
+
+    <div class="grid2">
+      <div id="step-list"></div>
+      <div class="card" id="step-detail"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SHAREABLE SQL & LOCAL RUNNER -->
+  <section id="tab-sql" class="tab-panel">
+    <div class="grid2">
+      <div class="card">
+        <h3>Run Locally in Terminal (Real SQLite Execution)</h3>
+        <p class="card-muted">Want to prove to skeptics that these numbers aren't hardcoded? Run the included Python script against the CSV files in <code>Cortex_Sense_Demo/data/</code>:</p>
+        <pre class="sql-box" style="margin-top:10px;">cd "/Users/saurav/Documents/Google antigravity project/Cortex_Sense_Demo"
+python3 run_local_demo.py</pre>
+        <h3 style="margin-top:18px;">Included Files You Can Share</h3>
+        <ul class="card-muted" style="padding-left:18px;">
+          <li><code>Cortex_Sense_Interactive_Demo.html</code> — This entire offline presentation &amp; simulator</li>
+          <li><code>CORTEX_SENSE_SETUP_AND_DEMO_GUIDE.md</code> — Complete setup + presenter doc</li>
+          <li><code>data/*.csv</code> &amp; <code>data/sources/*</code> — Dummy dataset + 5 signal files</li>
+          <li><code>sql/00_setup_dummy_data.sql</code> — Snowflake DDL + INSERTs</li>
+          <li><code>sql/01_snowflake_cortex_sense_setup.sql</code> — RBAC &amp; Cortex Sense setup SQL</li>
+          <li><code>run_local_demo.py</code> — Zero-dependency SQLite verification runner</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <button class="copy-btn" onclick="copyBox('rbac-sql-box', this)">Copy SQL</button>
+        <h3>Snowflake Setup &amp; RBAC Commands</h3>
+        <p class="card-muted">Run these in a Snowflake worksheet once an account with Open Preview is available:</p>
+        <pre class="sql-box" id="rbac-sql-box" style="margin-top:10px;">-- 1. Grant Builder Role &amp; Ontology Privileges
+USE ROLE ACCOUNTADMIN;
+CREATE ROLE IF NOT EXISTS CORTEX_SENSE_ADMIN_ROLE;
+CREATE ROLE IF NOT EXISTS BI_AGENT_CONSUMER_ROLE;
+
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_SENSE_BUILDER
+    TO ROLE CORTEX_SENSE_ADMIN_ROLE;
+GRANT CREATE ONTOLOGY DOMAIN ON ACCOUNT
+    TO ROLE CORTEX_SENSE_ADMIN_ROLE;
+
+-- 2. Build Cortex Sense Object via Snowsight (/context-builder)
+--    or CoCo CLI (/sense) into PROD_DW.AI_CONTEXT.SALES_FINANCE_SENSE
+
+-- 3. Grant Consumer Usage to Agents / Analysts
+GRANT USAGE ON CORTEX SENSE PROD_DW.AI_CONTEXT.SALES_FINANCE_SENSE
+    TO ROLE BI_AGENT_CONSUMER_ROLE;
+
+-- 4. Grant Steward Modify Privileges (Owner has MODIFY by default)
+GRANT MODIFY ON CORTEX SENSE PROD_DW.AI_CONTEXT.SALES_FINANCE_SENSE
+    TO ROLE CORTEX_SENSE_ADMIN_ROLE;</pre>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <button class="copy-btn" onclick="copyBox('full-ddl-box', this)">Copy Full Dataset SQL</button>
+      <h3>Full Snowflake Dummy Dataset DDL &amp; Seed Queries (<code>00_setup_dummy_data.sql</code>)</h3>
+      <p class="card-muted">Everything needed in a single Snowflake worksheet to recreate <code>PROD_DW</code> (<code>CUSTOMERS</code>, <code>ORDERS</code>, <code>FISCAL_CALENDAR</code>, <code>CRM_ACCOUNT_HEALTH</code>) and seed <code>QUERY_HISTORY</code>:</p>
+      <pre class="sql-box" id="full-ddl-box" style="margin-top:10px; max-height:360px; overflow-y:auto;">USE ROLE SYSADMIN;
+
+CREATE OR REPLACE DATABASE PROD_DW;
+CREATE OR REPLACE SCHEMA PROD_DW.SALES;
+CREATE OR REPLACE SCHEMA PROD_DW.FINANCE;
+CREATE OR REPLACE SCHEMA PROD_DW.CRM;
+
+CREATE OR REPLACE TABLE PROD_DW.SALES.CUSTOMERS (
+    CUSTOMER_ID       VARCHAR(20) PRIMARY KEY,
+    CUSTOMER_NAME     VARCHAR(120),
+    COUNTRY_CODE      VARCHAR(10),
+    REGION            VARCHAR(20),
+    TIER              VARCHAR(20),
+    CONTRACT_ACV      NUMBER(12,2),
+    IS_INTERNAL_TEST  BOOLEAN,
+    LEGACY_IS_VIP     BOOLEAN,
+    SIGNUP_DATE       DATE
+);
+
+INSERT INTO PROD_DW.SALES.CUSTOMERS VALUES
+('CUST-101','NorthStar Logistics','US','NA','PLATINUM',145000,FALSE,FALSE,'2025-03-12'),
+('CUST-102','Vanguard BioLabs','US','NA','PLATINUM',110000,FALSE,TRUE,'2024-06-18'),
+('CUST-103','MapleLeaf Retail','CA','NA','GOLD',58000,FALSE,FALSE,'2025-09-01'),
+('CUST-104','BlueRidge Freight','US','NA','SILVER',24000,FALSE,TRUE,'2023-11-05'),
+('CUST-105','Summit Cloud Ops','US','NA','TRIAL',0,FALSE,FALSE,'2026-10-15'),
+('CUST-201','Thames FinTech','UK','EMEA','PLATINUM',130000,FALSE,FALSE,'2025-01-20'),
+('CUST-202','RheinWerk GmbH','DE','EMEA','GOLD',52000,FALSE,FALSE,'2024-08-14'),
+('CUST-203','Lumiere Media','FR','EMEA','SILVER',19000,FALSE,TRUE,'2023-09-22'),
+('CUST-204','Nordic Grid ASA','UK','EMEA','PLATINUM',95000,FALSE,FALSE,'2025-11-30'),
+('CUST-301','BharatPay Systems','IN','APAC','PLATINUM',125000,FALSE,FALSE,'2025-04-10'),
+('CUST-302','Merlion Capital','SG','APAC','PLATINUM',88000,FALSE,TRUE,'2024-05-03'),
+('CUST-303','Sakura Robotics','JP','APAC','GOLD',62000,FALSE,FALSE,'2025-07-19'),
+('CUST-304','Southern Cross Mining','AU','APAC','GOLD',48000,FALSE,FALSE,'2026-01-11'),
+('CUST-305','KiwiHealth Digital','NZ','APAC','PLATINUM',76000,FALSE,FALSE,'2026-11-02'),
+('CUST-306','Pacific Harbour Co','NZ','APAC','SILVER',22000,FALSE,FALSE,'2026-11-18'),
+('CUST-307','Manila Tech Hub','SG','APAC','TRIAL',0,FALSE,FALSE,'2026-11-25'),
+('CUST-308','Osaka Retail Group','JP','APAC','SILVER',27000,FALSE,TRUE,'2024-02-14'),
+('CUST-901','ApexCommerce QA Internal','US','NA','PLATINUM',500000,TRUE,TRUE,'2024-01-01'),
+('CUST-902','SnowDev Sandbox Test','IN','APAC','GOLD',250000,TRUE,FALSE,'2024-01-15');
+
+CREATE OR REPLACE TABLE PROD_DW.SALES.ORDERS (
+    ORDER_ID         VARCHAR(20) PRIMARY KEY,
+    CUSTOMER_ID      VARCHAR(20),
+    ORDER_DATE       DATE,
+    GROSS_AMOUNT     NUMBER(12,2),
+    DISCOUNT_AMOUNT  NUMBER(12,2),
+    TAX_AMOUNT       NUMBER(12,2),
+    STATUS           VARCHAR(20),
+    CHANNEL          VARCHAR(20),
+    PRODUCT_LINE     VARCHAR(40)
+);
+
+INSERT INTO PROD_DW.SALES.ORDERS VALUES
+('ORD-1001','CUST-101','2026-02-14',45000,5000,3200,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1002','CUST-201','2026-03-08',38000,2000,2880,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1003','CUST-301','2026-04-19',42000,4000,3040,'COMPLETED','PARTNER','ENTERPRISE_SUITE'),
+('ORD-1004','CUST-901','2026-04-25',180000,0,0,'TEST_ORDER','SANDBOX','ENTERPRISE_SUITE'),
+('ORD-1005','CUST-102','2026-05-11',55000,5000,4000,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1006','CUST-202','2026-05-22',26000,1000,2000,'RETURNED','PARTNER','ANALYTICS_ADDON'),
+('ORD-1007','CUST-302','2026-06-15',44000,4000,3200,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1008','CUST-103','2026-06-28',29000,3000,2080,'CANCELLED','WEB','ANALYTICS_ADDON'),
+('ORD-1009','CUST-101','2026-07-09',32000,2000,2400,'COMPLETED','DIRECT','ANALYTICS_ADDON'),
+('ORD-1010','CUST-204','2026-07-18',48000,3000,3600,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1011','CUST-303','2026-07-25',31000,1000,2400,'COMPLETED','PARTNER','ANALYTICS_ADDON'),
+('ORD-1012','CUST-902','2026-07-29',95000,0,0,'COMPLETED','SANDBOX','ENTERPRISE_SUITE'),
+('ORD-1013','CUST-102','2026-08-05',60000,5000,4400,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1014','CUST-201','2026-08-14',52000,2000,4000,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1015','CUST-301','2026-08-21',49000,4000,3600,'COMPLETED','PARTNER','ENTERPRISE_SUITE'),
+('ORD-1016','CUST-104','2026-08-29',18000,1000,1360,'RETURNED','WEB','SUPPORT_PACK'),
+('ORD-1017','CUST-304','2026-09-04',24000,2000,1760,'COMPLETED','PARTNER','ANALYTICS_ADDON'),
+('ORD-1018','CUST-202','2026-09-12',28000,3000,2000,'COMPLETED','DIRECT','ANALYTICS_ADDON'),
+('ORD-1019','CUST-901','2026-09-17',220000,0,0,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1020','CUST-203','2026-09-24',15000,0,1200,'CANCELLED','WEB','SUPPORT_PACK'),
+('ORD-1021','CUST-103','2026-10-03',35000,3000,2560,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1022','CUST-302','2026-10-11',44000,4000,3200,'COMPLETED','PARTNER','ENTERPRISE_SUITE'),
+('ORD-1023','CUST-101','2026-10-19',68000,8000,4800,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1024','CUST-308','2026-10-24',19000,1000,1440,'RETURNED','WEB','ANALYTICS_ADDON'),
+('ORD-1025','CUST-204','2026-10-29',47000,2000,3600,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1026','CUST-902','2026-10-30',75000,0,0,'TEST_ORDER','SANDBOX','ANALYTICS_ADDON'),
+('ORD-1027','CUST-305','2026-11-05',40000,4000,2880,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1028','CUST-306','2026-11-19',14000,1000,1040,'COMPLETED','WEB','SUPPORT_PACK'),
+('ORD-1029','CUST-101','2026-11-24',36000,1000,2800,'COMPLETED','DIRECT','ANALYTICS_ADDON'),
+('ORD-1030','CUST-201','2026-12-02',54000,4000,4000,'COMPLETED','DIRECT','ENTERPRISE_SUITE'),
+('ORD-1031','CUST-301','2026-12-08',39000,3000,2880,'COMPLETED','PARTNER','ANALYTICS_ADDON'),
+('ORD-1032','CUST-901','2026-12-10',120000,0,0,'COMPLETED','SANDBOX','ENTERPRISE_SUITE');
+
+CREATE OR REPLACE TABLE PROD_DW.FINANCE.FISCAL_CALENDAR (
+    CALENDAR_MONTH       VARCHAR(7) PRIMARY KEY,
+    FISCAL_YEAR          VARCHAR(10),
+    FISCAL_QUARTER       VARCHAR(10),
+    FISCAL_QUARTER_LABEL VARCHAR(20),
+    FISCAL_PERIOD_NUM    NUMBER(2,0)
+);
+
+INSERT INTO PROD_DW.FINANCE.FISCAL_CALENDAR VALUES
+('2026-02','FY26','Q1','Q1 FY26',1),('2026-03','FY26','Q1','Q1 FY26',2),
+('2026-04','FY26','Q1','Q1 FY26',3),('2026-05','FY26','Q2','Q2 FY26',4),
+('2026-06','FY26','Q2','Q2 FY26',5),('2026-07','FY26','Q2','Q2 FY26',6),
+('2026-08','FY26','Q3','Q3 FY26',7),('2026-09','FY26','Q3','Q3 FY26',8),
+('2026-10','FY26','Q3','Q3 FY26',9),('2026-11','FY26','Q4','Q4 FY26',10),
+('2026-12','FY26','Q4','Q4 FY26',11),('2027-01','FY26','Q4','Q4 FY26',12);
+
+CREATE OR REPLACE TABLE PROD_DW.CRM.CRM_ACCOUNT_HEALTH (
+    ACCOUNT_ID       VARCHAR(20) PRIMARY KEY,
+    SNAPSHOT_DATE    DATE,
+    HEALTH_SCORE     NUMBER(3,0),
+    OPEN_P1_TICKETS  NUMBER(3,0),
+    CSM_OWNER        VARCHAR(80),
+    RENEWAL_DATE     DATE
+);
+
+INSERT INTO PROD_DW.CRM.CRM_ACCOUNT_HEALTH VALUES
+('CUST-101','2026-12-10',44,3,'Maya Lin','2027-03-12'),
+('CUST-102','2026-12-10',88,0,'Maya Lin','2027-06-18'),
+('CUST-103','2026-12-10',52,2,'Devon Brooks','2027-09-01'),
+('CUST-104','2026-12-10',41,2,'Devon Brooks','2027-01-20'),
+('CUST-201','2026-12-10',91,0,'Elena Rostova','2027-01-20'),
+('CUST-202','2026-12-10',48,2,'Elena Rostova','2027-08-14'),
+('CUST-203','2026-12-10',76,0,'Elena Rostova','2027-09-22'),
+('CUST-204','2026-12-10',55,1,'Elena Rostova','2027-11-30'),
+('CUST-301','2026-12-10',39,4,'Arjun Mehta','2027-04-10'),
+('CUST-302','2026-12-10',83,0,'Arjun Mehta','2027-05-03'),
+('CUST-303','2026-12-10',79,1,'Arjun Mehta','2027-07-19'),
+('CUST-304','2026-12-10',64,0,'Arjun Mehta','2027-01-11'),
+('CUST-305','2026-12-10',47,2,'Arjun Mehta','2027-11-02'),
+('CUST-306','2026-12-10',82,0,'Arjun Mehta','2027-11-18'),
+('CUST-308','2026-12-10',35,3,'Arjun Mehta','2027-02-14'),
+('CUST-901','2026-12-10',20,5,'Internal QA','2027-12-31');
+
+-- Seed QUERY_HISTORY for Cortex Sense
+SELECT fc.FISCAL_QUARTER_LABEL, SUM(o.GROSS_AMOUNT - o.DISCOUNT_AMOUNT) AS NET_REVENUE
+FROM PROD_DW.SALES.ORDERS o
+JOIN PROD_DW.SALES.CUSTOMERS c ON o.CUSTOMER_ID = c.CUSTOMER_ID
+JOIN PROD_DW.FINANCE.FISCAL_CALENDAR fc ON TO_CHAR(o.ORDER_DATE, 'YYYY-MM') = fc.CALENDAR_MONTH
+WHERE o.STATUS = 'COMPLETED' AND o.CHANNEL <> 'SANDBOX' AND c.IS_INTERNAL_TEST = FALSE
+GROUP BY fc.FISCAL_QUARTER_LABEL;
+
+SELECT c.CUSTOMER_ID, c.CUSTOMER_NAME, c.REGION, c.TIER, c.CONTRACT_ACV,
+       h.HEALTH_SCORE, h.OPEN_P1_TICKETS, h.CSM_OWNER
+FROM PROD_DW.SALES.CUSTOMERS c
+JOIN PROD_DW.CRM.CRM_ACCOUNT_HEALTH h ON c.CUSTOMER_ID = h.ACCOUNT_ID
+WHERE c.IS_INTERNAL_TEST = FALSE AND (c.TIER = 'PLATINUM' OR c.CONTRACT_ACV >= 50000)
+  AND h.HEALTH_SCORE < 60 AND h.OPEN_P1_TICKETS >= 2;</pre>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ==================== VERIFIED DATA FROM CSV & SQLITE RUNNER ====================
+const DATA_TABLES = {
+  orders: {
+    note: "32 orders across Feb–Dec 2026. Highlighted red rows are traps: RETURNED, CANCELLED, TEST_ORDER, SANDBOX channel, or internal test customers (CUST-901/902).",
+    headers: ["ORDER_ID","CUSTOMER_ID","ORDER_DATE","GROSS","DISCOUNT","STATUS","CHANNEL","PRODUCT"],
+    rows: [
+      ["ORD-1001","CUST-101","2026-02-14","$45,000","$5,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1002","CUST-201","2026-03-08","$38,000","$2,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1003","CUST-301","2026-04-19","$42,000","$4,000","COMPLETED","PARTNER","ENTERPRISE_SUITE"],
+      ["ORD-1004","CUST-901","2026-04-25","$180,000","$0","TEST_ORDER","SANDBOX","ENTERPRISE_SUITE","trap"],
+      ["ORD-1005","CUST-102","2026-05-11","$55,000","$5,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1006","CUST-202","2026-05-22","$26,000","$1,000","RETURNED","PARTNER","ANALYTICS_ADDON","trap"],
+      ["ORD-1007","CUST-302","2026-06-15","$44,000","$4,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1008","CUST-103","2026-06-28","$29,000","$3,000","CANCELLED","WEB","ANALYTICS_ADDON","trap"],
+      ["ORD-1009","CUST-101","2026-07-09","$32,000","$2,000","COMPLETED","DIRECT","ANALYTICS_ADDON"],
+      ["ORD-1010","CUST-204","2026-07-18","$48,000","$3,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1011","CUST-303","2026-07-25","$31,000","$1,000","COMPLETED","PARTNER","ANALYTICS_ADDON"],
+      ["ORD-1012","CUST-902","2026-07-29","$95,000","$0","COMPLETED","SANDBOX","ENTERPRISE_SUITE","trap"],
+      ["ORD-1013","CUST-102","2026-08-05","$60,000","$5,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1014","CUST-201","2026-08-14","$52,000","$2,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1015","CUST-301","2026-08-21","$49,000","$4,000","COMPLETED","PARTNER","ENTERPRISE_SUITE"],
+      ["ORD-1016","CUST-104","2026-08-29","$18,000","$1,000","RETURNED","WEB","SUPPORT_PACK","trap"],
+      ["ORD-1017","CUST-304","2026-09-04","$24,000","$2,000","COMPLETED","PARTNER","ANALYTICS_ADDON"],
+      ["ORD-1018","CUST-202","2026-09-12","$28,000","$3,000","COMPLETED","DIRECT","ANALYTICS_ADDON"],
+      ["ORD-1019","CUST-901","2026-09-17","$220,000","$0","COMPLETED","DIRECT","ENTERPRISE_SUITE","trap"],
+      ["ORD-1020","CUST-203","2026-09-24","$15,000","$0","CANCELLED","WEB","SUPPORT_PACK","trap"],
+      ["ORD-1021","CUST-103","2026-10-03","$35,000","$3,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1022","CUST-302","2026-10-11","$44,000","$4,000","COMPLETED","PARTNER","ENTERPRISE_SUITE"],
+      ["ORD-1023","CUST-101","2026-10-19","$68,000","$8,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1024","CUST-308","2026-10-24","$19,000","$1,000","RETURNED","WEB","ANALYTICS_ADDON","trap"],
+      ["ORD-1025","CUST-204","2026-10-29","$47,000","$2,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1026","CUST-902","2026-10-30","$75,000","$0","TEST_ORDER","SANDBOX","ANALYTICS_ADDON","trap"],
+      ["ORD-1027","CUST-305","2026-11-05","$40,000","$4,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1028","CUST-306","2026-11-19","$14,000","$1,000","COMPLETED","WEB","SUPPORT_PACK"],
+      ["ORD-1029","CUST-101","2026-11-24","$36,000","$1,000","COMPLETED","DIRECT","ANALYTICS_ADDON"],
+      ["ORD-1030","CUST-201","2026-12-02","$54,000","$4,000","COMPLETED","DIRECT","ENTERPRISE_SUITE"],
+      ["ORD-1031","CUST-301","2026-12-08","$39,000","$3,000","COMPLETED","PARTNER","ANALYTICS_ADDON"],
+      ["ORD-1032","CUST-901","2026-12-10","$120,000","$0","COMPLETED","SANDBOX","ENTERPRISE_SUITE","trap"]
+    ]
+  },
+  customers: {
+    note: "19 customers. Notice LEGACY_IS_VIP (retired 2024 column), IS_INTERNAL_TEST (CUST-901, CUST-902), TRIAL accounts (CUST-105, CUST-307), and new NZ accounts (yellow).",
+    headers: ["ID","NAME","CC","REGION","TIER","ACV","INTERNAL_TEST","LEGACY_VIP"],
+    rows: [
+      ["CUST-101","NorthStar Logistics","US","NA","PLATINUM","$145,000","FALSE","FALSE"],
+      ["CUST-102","Vanguard BioLabs","US","NA","PLATINUM","$110,000","FALSE","TRUE"],
+      ["CUST-103","MapleLeaf Retail","CA","NA","GOLD","$58,000","FALSE","FALSE"],
+      ["CUST-104","BlueRidge Freight","US","NA","SILVER","$24,000","FALSE","TRUE"],
+      ["CUST-105","Summit Cloud Ops","US","NA","TRIAL","$0","FALSE","FALSE","trap"],
+      ["CUST-201","Thames FinTech","UK","EMEA","PLATINUM","$130,000","FALSE","FALSE"],
+      ["CUST-202","RheinWerk GmbH","DE","EMEA","GOLD","$52,000","FALSE","FALSE"],
+      ["CUST-203","Lumiere Media","FR","EMEA","SILVER","$19,000","FALSE","TRUE"],
+      ["CUST-204","Nordic Grid ASA","UK","EMEA","PLATINUM","$95,000","FALSE","FALSE"],
+      ["CUST-301","BharatPay Systems","IN","APAC","PLATINUM","$125,000","FALSE","FALSE"],
+      ["CUST-302","Merlion Capital","SG","APAC","PLATINUM","$88,000","FALSE","TRUE"],
+      ["CUST-303","Sakura Robotics","JP","APAC","GOLD","$62,000","FALSE","FALSE"],
+      ["CUST-304","Southern Cross Mining","AU","APAC","GOLD","$48,000","FALSE","FALSE"],
+      ["CUST-305","KiwiHealth Digital","NZ","APAC","PLATINUM","$76,000","FALSE","FALSE","nz"],
+      ["CUST-306","Pacific Harbour Co","NZ","APAC","SILVER","$22,000","FALSE","FALSE","nz"],
+      ["CUST-307","Manila Tech Hub","SG","APAC","TRIAL","$0","FALSE","FALSE","trap"],
+      ["CUST-308","Osaka Retail Group","JP","APAC","SILVER","$27,000","FALSE","TRUE"],
+      ["CUST-901","ApexCommerce QA Internal","US","NA","PLATINUM","$500,000","TRUE","TRUE","trap"],
+      ["CUST-902","SnowDev Sandbox Test","IN","APAC","GOLD","$250,000","TRUE","FALSE","trap"]
+    ]
+  },
+  crm: {
+    note: "Unmodeled 'long-tail' table (NOT in SV_SALES_BASIC semantic view!). Cortex Sense discovers how to join and filter it from Query History & BI metadata.",
+    headers: ["ACCOUNT_ID","SNAPSHOT_DATE","HEALTH_SCORE","OPEN_P1_TICKETS","CSM_OWNER","RENEWAL_DATE"],
+    rows: [
+      ["CUST-101","2026-12-10","44","3","Maya Lin","2027-03-12","trap"],
+      ["CUST-102","2026-12-10","88","0","Maya Lin","2027-06-18"],
+      ["CUST-103","2026-12-10","52","2","Devon Brooks","2027-09-01","trap"],
+      ["CUST-104","2026-12-10","41","2","Devon Brooks","2027-01-20"],
+      ["CUST-201","2026-12-10","91","0","Elena Rostova","2027-01-20"],
+      ["CUST-202","2026-12-10","48","2","Elena Rostova","2027-08-14","trap"],
+      ["CUST-203","2026-12-10","76","0","Elena Rostova","2027-09-22"],
+      ["CUST-204","2026-12-10","55","1","Elena Rostova","2027-11-30"],
+      ["CUST-301","2026-12-10","39","4","Arjun Mehta","2027-04-10","trap"],
+      ["CUST-302","2026-12-10","83","0","Arjun Mehta","2027-05-03"],
+      ["CUST-303","2026-12-10","79","1","Arjun Mehta","2027-07-19"],
+      ["CUST-304","2026-12-10","64","0","Arjun Mehta","2027-01-11"],
+      ["CUST-305","2026-12-10","47","2","Arjun Mehta","2027-11-02","trap"],
+      ["CUST-306","2026-12-10","82","0","Arjun Mehta","2027-11-18"],
+      ["CUST-308","2026-12-10","35","3","Arjun Mehta","2027-02-14"],
+      ["CUST-901","2026-12-10","20","5","Internal QA","2027-12-31","trap"]
+    ]
+  },
+  fiscal: {
+    note: "ApexCommerce Fiscal Year starts February 1. Q3 FY26 = Aug–Oct 2026 (NOT Jul–Sep).",
+    headers: ["CALENDAR_MONTH","FISCAL_YEAR","QUARTER","LABEL","PERIOD"],
+    rows: [
+      ["2026-02","FY26","Q1","Q1 FY26","1"],["2026-03","FY26","Q1","Q1 FY26","2"],["2026-04","FY26","Q1","Q1 FY26","3"],
+      ["2026-05","FY26","Q2","Q2 FY26","4"],["2026-06","FY26","Q2","Q2 FY26","5"],["2026-07","FY26","Q2","Q2 FY26","6"],
+      ["2026-08","FY26","Q3","Q3 FY26","7"],["2026-09","FY26","Q3","Q3 FY26","8"],["2026-10","FY26","Q3","Q3 FY26","9"],
+      ["2026-11","FY26","Q4","Q4 FY26","10"],["2026-12","FY26","Q4","Q4 FY26","11"],["2027-01","FY26","Q4","Q4 FY26","12"]
+    ]
+  }
+};
+
+const SIGNALS = {
+  qh: {
+    summary: "Learned from SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY: Finance analysts ran Net Revenue 142x with STATUS='COMPLETED', CHANNEL<>'SANDBOX', IS_INTERNAL_TEST=FALSE; CS Ops ran VIP Churn 68x joining CRM_ACCOUNT_HEALTH.",
+    code: `-- [Query ID: 01b842a1 | User: FINANCE_ANALYST | Runs: 142x]
+SELECT fc.FISCAL_QUARTER_LABEL,
+       SUM(o.GROSS_AMOUNT - o.DISCOUNT_AMOUNT) AS NET_REVENUE
+FROM PROD_DW.SALES.ORDERS o
+JOIN PROD_DW.SALES.CUSTOMERS c ON o.CUSTOMER_ID = c.CUSTOMER_ID
+JOIN PROD_DW.FINANCE.FISCAL_CALENDAR fc
+  ON TO_CHAR(o.ORDER_DATE, 'YYYY-MM') = fc.CALENDAR_MONTH
+WHERE o.STATUS = 'COMPLETED'
+  AND o.CHANNEL <> 'SANDBOX'
+  AND c.IS_INTERNAL_TEST = FALSE
+GROUP BY fc.FISCAL_QUARTER_LABEL;
+
+-- [Query ID: 01b89f0c | User: CS_OPS_LEAD | Runs: 68x]
+SELECT c.CUSTOMER_ID, c.CUSTOMER_NAME, c.TIER, c.CONTRACT_ACV,
+       h.HEALTH_SCORE, h.OPEN_P1_TICKETS, h.CSM_OWNER
+FROM PROD_DW.SALES.CUSTOMERS c
+JOIN PROD_DW.CRM.CRM_ACCOUNT_HEALTH h ON c.CUSTOMER_ID = h.ACCOUNT_ID
+WHERE c.IS_INTERNAL_TEST = FALSE
+  AND (c.TIER = 'PLATINUM' OR c.CONTRACT_ACV >= 50000)
+  AND h.HEALTH_SCORE < 60 AND h.OPEN_P1_TICKETS >= 2;`
+  },
+  dbt: {
+    summary: "Learned from dbt model (fct_net_revenue.sql): Canonical Net Revenue = (GROSS_AMOUNT - DISCOUNT_AMOUNT), excluding tax, returned/cancelled/test orders, sandbox channel, and internal QA accounts.",
+    code: `-- models/marts/finance/fct_net_revenue.sql
+SELECT
+    o.ORDER_ID,
+    o.CUSTOMER_ID,
+    fc.FISCAL_QUARTER_LABEL,
+    (o.GROSS_AMOUNT - o.DISCOUNT_AMOUNT) AS NET_REVENUE
+FROM {{ ref('stg_orders') }} o
+JOIN {{ ref('dim_customers') }} c ON o.CUSTOMER_ID = c.CUSTOMER_ID
+JOIN {{ ref('dim_fiscal_calendar') }} fc
+  ON SUBSTR(o.ORDER_DATE, 1, 7) = fc.CALENDAR_MONTH
+WHERE o.STATUS = 'COMPLETED'
+  AND o.CHANNEL != 'SANDBOX'
+  AND c.IS_INTERNAL_TEST = FALSE`
+  },
+  bi: {
+    summary: "Learned from BI Dashboard Metadata: Flags CUSTOMERS.LEGACY_IS_VIP as retired in 2024 and confirms Q3 FY26 = Aug–Oct 2026.",
+    code: `{
+  "dashboard_name": "Executive Revenue & Retention Board",
+  "tiles": [
+    {
+      "tile_title": "Q3 FY26 Net Revenue",
+      "metric_formula": "SUM(GROSS_AMOUNT - DISCOUNT_AMOUNT)",
+      "filters": ["STATUS='COMPLETED'", "CHANNEL<>'SANDBOX'", "IS_INTERNAL_TEST=FALSE", "Q3 FY26 (Aug-Oct)"]
+    },
+    {
+      "tile_title": "Enterprise VIP Churn Watchlist",
+      "definition": "TIER = 'PLATINUM' OR CONTRACT_ACV >= 50000",
+      "risk_condition": "HEALTH_SCORE < 60 AND OPEN_P1_TICKETS >= 2",
+      "deprecated_columns": ["CUSTOMERS.LEGACY_IS_VIP (retired 2024)"]
+    }
+  ]
+}`
+  },
+  sv: {
+    summary: "Partial Semantic View (SV_SALES_BASIC): Notice why Semantic Views alone aren't enough — it only exposes TOTAL_GROSS_AMOUNT and LEGACY_IS_VIP, missing Fiscal Calendar & CRM Health!",
+    code: `# SV_SALES_BASIC (Incomplete Coverage — Realistic Enterprise Gap!)
+name: SV_SALES_BASIC
+tables:
+  - name: ORDERS
+    measures:
+      - name: TOTAL_GROSS_AMOUNT
+        expr: SUM(GROSS_AMOUNT)
+  - name: CUSTOMERS
+    dimensions:
+      - name: CUSTOMER_ID
+      - name: REGION
+      - name: LEGACY_IS_VIP   # <-- Trap! Still exposed here
+# Missing: FISCAL_CALENDAR, CRM_ACCOUNT_HEALTH, Net Revenue exclusions`
+  },
+  doc: {
+    summary: "Learned from Business Glossary Doc: Confirms Feb 1 Fiscal Year start, internal test account policy, and Nov 2026 update adding NZ to APAC Active Customers.",
+    code: `# ApexCommerce Internal Business Glossary
+1. Fiscal Calendar: Feb 1 - Jan 31 (Q3 FY26 = Aug-Oct 2026)
+2. Internal Test Accounts: Always exclude IS_INTERNAL_TEST = TRUE & CHANNEL = 'SANDBOX'
+3. APAC Active Customers (Updated Nov 2026):
+   - Includes ('IN', 'SG', 'JP', 'AU', 'NZ')
+   - Excludes TIER = 'TRIAL' and IS_INTERNAL_TEST = TRUE`
+  }
+};
+
+const LAYERS = [
+  {
+    title: "Layer 1: Cortex Sense (Automated Context Learning)",
+    badge: "Runtime Context Substrate",
+    points: [
+      "Automatically scans Snowflake Query History, object metadata, dbt models, BI dashboards, Semantic Views, and business docs.",
+      "Lives as a securable CORTEX SENSE object inside your database/schema (e.g. PROD_DW.AI_CONTEXT.SALES_FINANCE_SENSE).",
+      "Zero row data copied — stores metadata, inferred metric rules, joins, and filters only.",
+      "Solves the 'long-tail' problem where 80% of enterprise tables aren't formally modeled in Semantic Views."
+    ]
+  },
+  {
+    title: "Layer 2: Business Ontology (Horizon Catalog)",
+    badge: "Steward-Governed Vocabulary",
+    points: [
+      "Acts as a transparent 'window' into high-level concepts discovered by Cortex Sense.",
+      "When bound to an Ontology Domain, Cortex Sense builds propose Draft concepts (terms, metrics, entities) for human review.",
+      "Drafts are NOT auto-approved — Data Stewards inspect, refine, and approve official corporate definitions.",
+      "Approved definitions override stale patterns across all Cortex Agents and Snowflake CoCo."
+    ]
+  },
+  {
+    title: "Layer 3: Semantic Views, Cortex Analyst & Cortex Agents",
+    badge: "Permission-Enforced Execution",
+    points: [
+      "Cortex Agents query Cortex Sense at runtime to resolve ambiguous business terms and locate unmodeled tables.",
+      "Structured metric execution continues to leverage governed Semantic Views where available.",
+      "Standard Snowflake RBAC is strictly enforced on underlying tables: if a user lacks SELECT on CRM_ACCOUNT_HEALTH, the generated SQL fails safely."
+    ]
+  }
+];
+
+const SCENARIOS = [
+  {
+    id: "sc1",
+    label: "Scenario 1",
+    title: "Net Revenue (FY26 YTD)",
+    question: "What is our total Net Revenue in FY26 so far?",
+    contextTrace: `[CORTEX SENSE RUNTIME CONTEXT INJECTED]
+• Metric "Net Revenue" (Confidence: High | Sources: dbt_fct_net_revenue.sql, Query History 142x, BI Board)
+  → Formula: SUM(ORDERS.GROSS_AMOUNT - ORDERS.DISCOUNT_AMOUNT) [excludes TAX_AMOUNT]
+  → Mandatory Filters:
+     1. ORDERS.STATUS = 'COMPLETED' (excludes RETURNED, CANCELLED, TEST_ORDER)
+     2. ORDERS.CHANNEL <> 'SANDBOX'
+     3. CUSTOMERS.IS_INTERNAL_TEST = FALSE (excludes CUST-901, CUST-902)`,
+    without: {
+      headline: "$1,722,000",
+      delta: "WRONG by +$869,000 (+101.9% inflated!)",
+      why: "Without Cortex Sense, the agent only sees raw columns & SV_SALES_BASIC (which exposes SUM(GROSS_AMOUNT)). It includes $690k of internal QA/Sandbox orders (CUST-901/902), $107k of returned/cancelled orders, and ignores $72k in valid-order discounts.",
+      sql: `SELECT SUM(GROSS_AMOUNT) AS NET_REVENUE\nFROM PROD_DW.SALES.ORDERS;`
+    },
+    withSense: {
+      headline: "$853,000",
+      delta: "EXACT Finance-Reconciled GAAP Net Revenue",
+      signals: ["dbt_fct_net_revenue.sql", "QUERY_HISTORY (142 runs)", "BI Dashboard JSON"],
+      why: "Cortex Sense automatically injects the join to CUSTOMERS, applies all 3 exclusion filters, and subtracts DISCOUNT_AMOUNT — matching Finance's dbt mart to the exact dollar.",
+      sql: `SELECT SUM(o.GROSS_AMOUNT - o.DISCOUNT_AMOUNT) AS NET_REVENUE\nFROM PROD_DW.SALES.ORDERS o\nJOIN PROD_DW.SALES.CUSTOMERS c ON o.CUSTOMER_ID = c.CUSTOMER_ID\nWHERE o.STATUS = 'COMPLETED'\n  AND o.CHANNEL <> 'SANDBOX'\n  AND c.IS_INTERNAL_TEST = FALSE;`
+    }
+  },
+  {
+    id: "sc2",
+    label: "Scenario 2",
+    title: "Q3 FY26 Fiscal Calendar Trap",
+    question: "What was our Q3 FY26 Net Revenue?",
+    contextTrace: `[CORTEX SENSE RUNTIME CONTEXT INJECTED]
+• Fiscal Calendar Rule (Sources: business_glossary.md, FISCAL_CALENDAR, Query History)
+  → ApexCommerce Fiscal Year starts Feb 1 (NOT Jan 1).
+  → Q3 FY26 maps to CALENDAR_MONTH IN ('2026-08', '2026-09', '2026-10') via PROD_DW.FINANCE.FISCAL_CALENDAR.
+• Metric "Net Revenue" rules also applied.`,
+    without: {
+      headline: "$672,000",
+      delta: "WRONG by +$298,000 (+79.7% off!)",
+      why: "Assumes standard Calendar Q3 (July 1 – Sept 30) instead of Fiscal Q3 (Aug 1 – Oct 31). Misses October's valid $177k net deals, wrongly counts July, and includes internal QA order ORD-1019 ($220k).",
+      sql: `SELECT SUM(GROSS_AMOUNT) AS Q3_REVENUE\nFROM PROD_DW.SALES.ORDERS\nWHERE ORDER_DATE BETWEEN '2026-07-01' AND '2026-09-30';`
+    },
+    withSense: {
+      headline: "$374,000",
+      delta: "EXACT Q3 FY26 (Aug–Oct 2026) Net Revenue",
+      signals: ["business_glossary.md", "FISCAL_CALENDAR join pattern", "dbt_fct_net_revenue.sql"],
+      why: "Cortex Sense learns from Finance query logs & docs that FY starts Feb 1, joins FISCAL_CALENDAR, and filters Q3 FY26 cleanly.",
+      sql: `SELECT fc.FISCAL_QUARTER_LABEL,\n       SUM(o.GROSS_AMOUNT - o.DISCOUNT_AMOUNT) AS Q3_NET_REVENUE\nFROM PROD_DW.SALES.ORDERS o\nJOIN PROD_DW.SALES.CUSTOMERS c ON o.CUSTOMER_ID = c.CUSTOMER_ID\nJOIN PROD_DW.FINANCE.FISCAL_CALENDAR fc\n  ON TO_CHAR(o.ORDER_DATE, 'YYYY-MM') = fc.CALENDAR_MONTH\nWHERE fc.FISCAL_QUARTER_LABEL = 'Q3 FY26'\n  AND o.STATUS = 'COMPLETED'\n  AND o.CHANNEL <> 'SANDBOX'\n  AND c.IS_INTERNAL_TEST = FALSE\nGROUP BY fc.FISCAL_QUARTER_LABEL;`
+    }
+  },
+  {
+    id: "sc3",
+    label: "Scenario 3",
+    title: "Unmodeled Table + Deprecated VIP",
+    question: "Which Enterprise VIP customers are currently at churn risk?",
+    contextTrace: `[CORTEX SENSE RUNTIME CONTEXT INJECTED]
+• Warning: CUSTOMERS.LEGACY_IS_VIP is DEPRECATED (retired 2024 per BI Board metadata).
+• Concept "Enterprise VIP" (Source: Query History 68x, BI Retention Board)
+  → CUSTOMERS.TIER = 'PLATINUM' OR CUSTOMERS.CONTRACT_ACV >= 50000
+• Unmodeled Table Discovery: PROD_DW.CRM.CRM_ACCOUNT_HEALTH (joined via ACCOUNT_ID = CUSTOMER_ID)
+  → "At Churn Risk": HEALTH_SCORE < 60 AND OPEN_P1_TICKETS >= 2`,
+    without: {
+      headline: "6 Wrong Accounts",
+      delta: "Missed Top At-Risk VIPs ($456k ACV blindspot!)",
+      why: "CRM_ACCOUNT_HEALTH isn't in SV_SALES_BASIC! Agent falls back to retired LEGACY_IS_VIP — wrongly flagging healthy CUST-102/302, low-tier CUST-104/203, and QA account CUST-901, while missing NorthStar ($145k) & BharatPay ($125k).",
+      tableHeaders: ["ID","Name","Tier","LEGACY_VIP","Real Risk?"],
+      tableRows: [
+        ["CUST-102","Vanguard BioLabs","PLATINUM","TRUE","No (Health 88)"],
+        ["CUST-104","BlueRidge Freight","SILVER","TRUE","No (Not VIP)"],
+        ["CUST-203","Lumiere Media","SILVER","TRUE","No (Health 76)"],
+        ["CUST-302","Merlion Capital","PLATINUM","TRUE","No (Health 83)"],
+        ["CUST-308","Osaka Retail Group","SILVER","TRUE","No (Not VIP)"],
+        ["CUST-901","ApexCommerce QA Internal","PLATINUM","TRUE","No (Internal QA!)"]
+      ],
+      sql: `SELECT CUSTOMER_ID, CUSTOMER_NAME, REGION, LEGACY_IS_VIP\nFROM PROD_DW.SALES.CUSTOMERS\nWHERE LEGACY_IS_VIP = 'TRUE';`
+    },
+    withSense: {
+      headline: "5 True At-Risk VIPs ($456,000 ACV)",
+      delta: "Discovered & joined unmodeled CRM_ACCOUNT_HEALTH",
+      signals: ["QUERY_HISTORY (68 runs)", "BI Retention Board JSON"],
+      why: "Cortex Sense bridges the semantic view gap by mining analyst joins into CRM_ACCOUNT_HEALTH, ignoring retired LEGACY_IS_VIP, and surfacing the exact 5 critical accounts.",
+      tableHeaders: ["ID","Name","Region","Tier","ACV","Health","P1s","CSM"],
+      tableRows: [
+        ["CUST-101","NorthStar Logistics","NA","PLATINUM","$145,000","44","3","Maya Lin"],
+        ["CUST-301","BharatPay Systems","APAC","PLATINUM","$125,000","39","4","Arjun Mehta"],
+        ["CUST-305","KiwiHealth Digital","APAC","PLATINUM","$76,000","47","2","Arjun Mehta"],
+        ["CUST-103","MapleLeaf Retail","NA","GOLD","$58,000","52","2","Devon Brooks"],
+        ["CUST-202","RheinWerk GmbH","EMEA","GOLD","$52,000","48","2","Elena Rostova"]
+      ],
+      sql: `SELECT c.CUSTOMER_ID, c.CUSTOMER_NAME, c.REGION, c.TIER,\n       c.CONTRACT_ACV, h.HEALTH_SCORE, h.OPEN_P1_TICKETS, h.CSM_OWNER\nFROM PROD_DW.SALES.CUSTOMERS c\nJOIN PROD_DW.CRM.CRM_ACCOUNT_HEALTH h\n  ON c.CUSTOMER_ID = h.ACCOUNT_ID\nWHERE c.IS_INTERNAL_TEST = FALSE\n  AND (c.TIER = 'PLATINUM' OR c.CONTRACT_ACV >= 50000)\n  AND h.HEALTH_SCORE < 60 AND h.OPEN_P1_TICKETS >= 2\nORDER BY c.CONTRACT_ACV DESC;`
+    }
+  },
+  {
+    id: "sc4",
+    label: "Scenario 4",
+    title: "Feedback + Business Ontology Loop",
+    question: "How many Active Customers do we have in APAC?",
+    hasFeedbackToggle: true,
+    contextTraceBefore: `[CORTEX SENSE INITIAL AUTO-SCAN]
+• Concept "Active Customer": TIER <> 'TRIAL' AND IS_INTERNAL_TEST = FALSE
+• Inferred "APAC" from older 2025 query history: COUNTRY_CODE IN ('IN','SG','JP','AU')
+• Note: New Zealand ('NZ') added in Nov 2026 policy doc — not yet Steward-approved in Business Ontology!`,
+    contextTraceAfter: `[CORTEX SENSE + APPROVED BUSINESS ONTOLOGY]
+• Feedback recorded via /context-builder & approved in Catalog » Business Ontology:
+  → "APAC Active Customer": REGION = 'APAC' AND COUNTRY_CODE IN ('IN','SG','JP','AU','NZ')
+  → Excludes: TIER = 'TRIAL' (CUST-307) AND IS_INTERNAL_TEST = TRUE (CUST-902)`,
+    without: {
+      headline: "9 Customers",
+      delta: "WRONG (+2 fake/trial accounts counted!)",
+      why: "Counts internal test account CUST-902 (SnowDev Sandbox Test) AND free TRIAL user CUST-307 (Manila Tech Hub) as paying Active Customers.",
+      sql: `SELECT COUNT(*) AS APAC_CUSTOMERS\nFROM PROD_DW.SALES.CUSTOMERS\nWHERE REGION = 'APAC';`
+    },
+    withSenseBefore: {
+      headline: "5 Customers",
+      delta: "Better (excluded Trial & QA), but missed Nov 2026 NZ expansion!",
+      signals: ["2025 Query History (legacy APAC filter)"],
+      why: "Cortex Sense excluded Trial & QA accounts automatically, but historical SQL only had ('IN','SG','JP','AU') — missing the 2 new New Zealand accounts (CUST-305, CUST-306).",
+      sql: `SELECT COUNT(*) AS APAC_ACTIVE_CUSTOMERS\nFROM PROD_DW.SALES.CUSTOMERS\nWHERE COUNTRY_CODE IN ('IN','SG','JP','AU')\n  AND TIER <> 'TRIAL' AND IS_INTERNAL_TEST = FALSE;`
+    },
+    withSenseAfter: {
+      headline: "7 Customers",
+      delta: "EXACT Governed Count (Steward-Approved in Business Ontology!)",
+      signals: ["/context-builder Feedback", "Business Ontology Approved", "business_glossary.md"],
+      why: "After recording feedback via /context-builder and approving the Draft in Business Ontology, Cortex Sense immediately includes NZ (CUST-305 & CUST-306) for every agent.",
+      sql: `SELECT COUNT(*) AS APAC_ACTIVE_CUSTOMERS\nFROM PROD_DW.SALES.CUSTOMERS\nWHERE REGION = 'APAC'\n  AND COUNTRY_CODE IN ('IN','SG','JP','AU','NZ')\n  AND TIER <> 'TRIAL' AND IS_INTERNAL_TEST = FALSE;`
+    }
+  }
+];
+
+const WALKTHROUGH_STEPS = [
+  {
+    title: "Grant Cortex Sense Builder Role",
+    who: "ACCOUNTADMIN",
+    desc: "An ACCOUNTADMIN grants the SNOWFLAKE.CORTEX_SENSE_BUILDER database role to the team role responsible for building context objects, plus CREATE ONTOLOGY DOMAIN if using Horizon Business Ontology.",
+    code: `USE ROLE ACCOUNTADMIN;
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_SENSE_BUILDER
+    TO ROLE CORTEX_SENSE_ADMIN_ROLE;
+GRANT CREATE ONTOLOGY DOMAIN ON ACCOUNT
+    TO ROLE CORTEX_SENSE_ADMIN_ROLE;`
+  },
+  {
+    title: "Launch /context-builder (Snowsight) or /sense (CoCo)",
+    who: "CORTEX_SENSE_ADMIN_ROLE",
+    desc: "Open Snowsight AI / CoCo and invoke /context-builder (or /sense in CoCo CLI/Desktop). Specify the business domain (e.g., 'Sales & Revenue') and enter verification questions like 'What was Q3 FY26 Net Revenue?'.",
+    code: `# In Snowsight CoCo / Assistant:
+/context-builder
+
+# Domain: Sales, Revenue & Customer Retention
+# Target Object: PROD_DW.AI_CONTEXT.SALES_FINANCE_SENSE
+# Verification Questions:
+#   1. What is our total Net Revenue in FY26?
+#   2. What was our Q3 FY26 Net Revenue?
+#   3. Which Enterprise VIPs are at churn risk?`
+  },
+  {
+    title: "Review Scoped Sources & Compile Context Object",
+    who: "Cortex Sense Engine",
+    desc: "Cortex Sense automatically scans account metadata and proposes relevant schemas, tables, query history, dbt models, BI dashboards, Semantic Views, and stage docs. It compiles them into a securable CORTEX SENSE object — storing zero row data.",
+    code: `Sources Scanned Automatically:
+  ✓ PROD_DW.SALES (ORDERS, CUSTOMERS)
+  ✓ PROD_DW.FINANCE (FISCAL_CALENDAR)
+  ✓ PROD_DW.CRM (CRM_ACCOUNT_HEALTH — unmodeled!)
+  ✓ SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+  ✓ dbt_fct_net_revenue.sql + BI Dashboard JSON + Glossary`
+  },
+  {
+    title: "Grant USAGE to Agents & Analysts (RBAC Enforced)",
+    who: "CORTEX_SENSE_ADMIN_ROLE",
+    desc: "Grant USAGE on the Cortex Sense object to consumer roles or Cortex Agents. Even with USAGE on Cortex Sense, Snowflake enforces normal SELECT permissions on underlying tables at query execution time.",
+    code: `GRANT USAGE ON CORTEX SENSE PROD_DW.AI_CONTEXT.SALES_FINANCE_SENSE
+    TO ROLE BI_AGENT_CONSUMER_ROLE;
+
+-- Note: Users lacking SELECT on CRM_ACCOUNT_HEALTH still cannot
+-- read its rows even if Cortex Sense knows the table exists.`
+  },
+  {
+    title: "Bind to Business Ontology in Horizon Catalog",
+    who: "Data Steward",
+    desc: "In Snowsight, open Catalog » Business Ontology. Bind SALES_FINANCE_SENSE to an Ontology Domain. Cortex Sense automatically pushes discovered concepts as Drafts (never auto-approved) so stewards don't start from a blank page.",
+    code: `Snowsight Navigation:
+  Catalog » Business Ontology » [Domain: APEXCOMMERCE_REVENUE_ONTOLOGY]
+    → Bound Object: PROD_DW.AI_CONTEXT.SALES_FINANCE_SENSE
+    → Auto-Generated Drafts:
+       • [DRAFT] Net Revenue = SUM(GROSS - DISCOUNT), COMPLETED, non-sandbox
+       • [DRAFT] Enterprise VIP = TIER='PLATINUM' OR ACV >= 50000
+       • [DRAFT] Fiscal Q3 FY26 = Aug–Oct 2026`
+  },
+  {
+    title: "Record Feedback & Approve Official Definitions",
+    who: "Analyst + Data Steward",
+    desc: "When business policies change (like adding NZ to APAC in Nov 2026), submit feedback via /context-builder (general users submit to the Inbox queue; MODIFY or ownership lets you record directly or approve Inbox items) and approve the updated Draft in Business Ontology. All connected agents update instantly.",
+    code: `# Record correction in Snowsight /context-builder:
+"APAC Active Customers now includes country code 'NZ' (effective Nov 2026)
+ and always excludes TIER = 'TRIAL' and IS_INTERNAL_TEST = TRUE."
+
+# Data Steward clicks [Approve] in Business Ontology -> Live immediately!`
+  }
+];
+
+// ==================== UI LOGIC ====================
+let activeScenarioIdx = 0;
+let showTrace = false;
+let feedbackApproved = false;
+
+document.querySelectorAll('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+function selectLayer(idx, btn) {
+  document.querySelectorAll('.layer-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const l = LAYERS[idx];
+  document.getElementById('layer-detail').innerHTML = `
+    <span class="badge-pill" style="margin-bottom:10px; display:inline-block;">${l.badge}</span>
+    <h3 style="margin-bottom:12px;">${l.title}</h3>
+    <ul style="padding-left:20px; margin:0; color:#cfe0f0;">
+      ${l.points.map(p => `<li style="margin-bottom:9px;">${p}</li>`).join('')}
+    </ul>
+  `;
+}
+
+function showTable(key, btn) {
+  if (btn) {
+    btn.parentElement.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const t = DATA_TABLES[key];
+  document.getElementById('table-note').textContent = t.note;
+  let html = `<table><thead><tr>${t.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>`;
+  t.rows.forEach(r => {
+    const tag = r.length > t.headers.length ? r[r.length - 1] : '';
+    const cls = tag === 'trap' ? 'trap-row' : (tag === 'nz' ? 'nz-row' : '');
+    html += `<tr class="${cls}">${r.slice(0, t.headers.length).map(c => `<td>${c}</td>`).join('')}</tr>`;
+  });
+  html += `</tbody></table>`;
+  document.getElementById('table-viewer').innerHTML = html;
+}
+
+function showSignal(key, btn) {
+  if (btn) {
+    btn.parentElement.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const s = SIGNALS[key];
+  document.getElementById('signal-summary').textContent = s.summary;
+  document.getElementById('signal-viewer').textContent = s.code;
+}
+
+function renderScenarioBar() {
+  const bar = document.getElementById('scenario-bar');
+  bar.innerHTML = SCENARIOS.map((sc, i) => `
+    <button class="sc-btn ${i === activeScenarioIdx ? 'active' : ''}" onclick="selectScenario(${i})">
+      <span class="sc-k">${sc.label}</span>
+      <span class="sc-t">${sc.title}</span>
+    </button>
+  `).join('');
+}
+
+function selectScenario(idx) {
+  activeScenarioIdx = idx;
+  renderScenarioBar();
+  renderLab();
+}
+
+function toggleContextTrace() {
+  showTrace = !showTrace;
+  document.getElementById('toggle-context-btn').textContent = showTrace ? "Hide Mined Context Trace" : "Show Mined Context Trace";
+  renderLab();
+}
+
+function setFeedbackState(approved) {
+  feedbackApproved = approved;
+  renderLab();
+}
+
+function animateComparison() {
+  const panes = [document.getElementById('pane-without'), document.getElementById('pane-with')];
+  panes.forEach(p => { p.style.opacity = '0.25'; p.style.transition = 'opacity 0.2s'; });
+  setTimeout(() => {
+    renderLab();
+    panes.forEach(p => { p.style.opacity = '1'; });
+  }, 220);
+}
+
+function renderMiniTable(headers, rows) {
+  return `<div class="tbl-wrap"><table>
+    <thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+function renderLab() {
+  const sc = SCENARIOS[activeScenarioIdx];
+  document.getElementById('lab-question').textContent = `"${sc.question}"`;
+
+  const fbBox = document.getElementById('feedback-banner');
+  if (sc.hasFeedbackToggle) {
+    fbBox.style.display = 'block';
+    document.getElementById('feedback-desc').textContent = feedbackApproved
+      ? "State: Steward APPROVED the /context-builder feedback in Business Ontology (NZ added to APAC!)."
+      : "State: Initial Cortex Sense auto-scan (before feedback — still using legacy 4-country APAC list).";
+    document.getElementById('btn-fb-before').style.borderColor = !feedbackApproved ? 'var(--warn)' : 'var(--line)';
+    document.getElementById('btn-fb-after').style.opacity = feedbackApproved ? '1' : '0.85';
+  } else {
+    fbBox.style.display = 'none';
+  }
+
+  const traceBox = document.getElementById('context-trace-box');
+  traceBox.style.display = showTrace ? 'block' : 'none';
+  document.getElementById('context-trace-pre').textContent = sc.hasFeedbackToggle
+    ? (feedbackApproved ? sc.contextTraceAfter : sc.contextTraceBefore)
+    : sc.contextTrace;
+
+  // Render WITHOUT
+  const wo = sc.without;
+  document.getElementById('pane-without').innerHTML = `
+    <div class="result-banner bad">
+      <div style="font:700 11px var(--mono); color:var(--bad); text-transform:uppercase;">Agent Output (Incorrect)</div>
+      <div class="big-val" style="color:#ffd0d5;">${wo.headline}</div>
+      <div style="font-weight:600; color:var(--bad); font-size:13px;">${wo.delta}</div>
+    </div>
+    <div>
+      <strong style="font-size:13px;">Why It Failed:</strong>
+      <div class="card-muted" style="margin-top:4px;">${wo.why}</div>
+    </div>
+    ${wo.tableRows ? renderMiniTable(wo.tableHeaders, wo.tableRows) : ''}
+    <div>
+      <strong style="font-size:13px;">Generated SQL (Schema / Partial YAML Only):</strong>
+      <pre class="sql-box" style="margin-top:6px;">${wo.sql}</pre>
+    </div>
+  `;
+
+  // Render WITH
+  const wi = sc.hasFeedbackToggle
+    ? (feedbackApproved ? sc.withSenseAfter : sc.withSenseBefore)
+    : sc.withSense;
+  const bannerCls = (sc.hasFeedbackToggle && !feedbackApproved) ? 'warn' : 'good';
+  const labelColor = bannerCls === 'warn' ? 'var(--warn)' : 'var(--ok)';
+  const labelText = (sc.hasFeedbackToggle && !feedbackApproved)
+    ? 'Initial Auto-Scan (Needs Feedback)'
+    : 'Agent Output (Verified & Grounded)';
+
+  document.getElementById('pane-with').innerHTML = `
+    <div class="result-banner ${bannerCls}">
+      <div style="font:700 11px var(--mono); color:${labelColor}; text-transform:uppercase;">${labelText}</div>
+      <div class="big-val" style="color:#fff;">${wi.headline}</div>
+      <div style="font-weight:600; color:${labelColor}; font-size:13px;">${wi.delta}</div>
+    </div>
+    <div>
+      <strong style="font-size:13px;">Signals Used by Cortex Sense:</strong>
+      <div style="margin-top:6px;">${wi.signals.map(s => `<span class="signal-chip">✓ ${s}</span>`).join('')}</div>
+    </div>
+    <div>
+      <strong style="font-size:13px;">How Cortex Sense Solved It:</strong>
+      <div class="card-muted" style="margin-top:4px;">${wi.why}</div>
+    </div>
+    ${wi.tableRows ? renderMiniTable(wi.tableHeaders, wi.tableRows) : ''}
+    <div>
+      <strong style="font-size:13px;">Generated SQL (Context-Grounded):</strong>
+      <pre class="sql-box" style="margin-top:6px;">${wi.sql}</pre>
+    </div>
+  `;
+}
+
+function renderWalkthrough(activeIdx = 0) {
+  document.getElementById('step-list').innerHTML = WALKTHROUGH_STEPS.map((st, i) => `
+    <div class="step-item ${i === activeIdx ? 'active' : ''}" onclick="renderWalkthrough(${i})">
+      <div class="step-num">${i + 1}</div>
+      <div>
+        <div style="font-weight:700; font-size:14px;">${st.title}</div>
+        <div class="card-muted" style="font-size:12px;">Actor: <code>${st.who}</code></div>
+      </div>
+    </div>
+  `).join('');
+
+  const cur = WALKTHROUGH_STEPS[activeIdx];
+  document.getElementById('step-detail').innerHTML = `
+    <span class="badge-pill" style="margin-bottom:10px; display:inline-block;">STEP ${activeIdx + 1} OF ${WALKTHROUGH_STEPS.length} · ${cur.who}</span>
+    <h3 style="font-size:20px; margin-bottom:10px;">${cur.title}</h3>
+    <p style="color:#cfe0f0; margin-bottom:16px;">${cur.desc}</p>
+    <strong style="font-size:12.5px; color:var(--sf2); text-transform:uppercase; font-family:var(--mono);">Command / Workflow</strong>
+    <pre class="sql-box" style="margin-top:8px;">${cur.code}</pre>
+  `;
+}
+
+function copyBox(id, btn) {
+  const txt = document.getElementById(id).textContent;
+  const done = () => {
+    const prev = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => { btn.textContent = prev; }, 1500);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+  } else {
+    fallbackCopy(txt, done);
+  }
+}
+
+function fallbackCopy(txt, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); cb(); } finally { document.body.removeChild(ta); }
+}
+
+// Init
+selectLayer(0, document.querySelector('.layer-btn'));
+showTable('orders');
+showSignal('qh');
+renderScenarioBar();
+renderLab();
+renderWalkthrough(0);
+</script>
+</body>
+</html>
